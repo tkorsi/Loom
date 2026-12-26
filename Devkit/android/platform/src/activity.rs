@@ -115,6 +115,14 @@ fn with_activity<R>(work: impl FnOnce(&mut Env<'_>, &JObject<'_>) -> jni::errors
     result.inspect_err(|error| log::error!("activity: {error:?}")).ok()
 }
 
+pub fn set_thread_priority(field: &'static jni::strings::JNIStr) {
+    with_activity(|env, _| {
+        let process = env.find_class(jni_str!("android/os/Process"))?;
+        let priority = env.get_static_field(&process, field, jni_sig!("I"))?.i()?;
+        env.call_static_method(&process, jni_str!("setThreadPriority"), jni_sig!("(I)V"), &[JValue::Int(priority)]).map(drop)
+    });
+}
+
 fn text(name: &'static jni::strings::JNIStr) -> Option<String> {
     with_activity(|env, activity| {
         let value = env.call_method(activity, name, jni_sig!("()Ljava/lang/String;"), &[])?.l()?;

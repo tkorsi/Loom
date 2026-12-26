@@ -1,5 +1,6 @@
 use crate::activity;
 use gpui::{PlatformDispatcher, Priority, PriorityQueueSender, RunnableVariant, ThreadPriority, TimerQueue, WakeQueueReceiver, WakeQueueSender, run_runnable, spawn_background_threads};
+use jni::jni_str;
 use std::{
     sync::Arc,
     thread::{self, ThreadId},
@@ -49,8 +50,17 @@ impl PlatformDispatcher for AndroidDispatcher {
         self.timers.schedule_after(duration, runnable);
     }
 
-    fn spawn_dedicated_thread(&self, name: String, _: ThreadPriority, body: Box<dyn FnOnce() + Send>) -> anyhow::Result<()> {
-        thread::Builder::new().name(name).spawn(body)?;
+    fn spawn_dedicated_thread(&self, name: String, priority: ThreadPriority, body: Box<dyn FnOnce() + Send>) -> anyhow::Result<()> {
+        let field = match priority {
+            ThreadPriority::High => jni_str!("THREAD_PRIORITY_AUDIO"),
+            ThreadPriority::UserInteractive => jni_str!("THREAD_PRIORITY_DISPLAY"),
+            ThreadPriority::Normal => jni_str!("THREAD_PRIORITY_DEFAULT"),
+            ThreadPriority::Utility => jni_str!("THREAD_PRIORITY_BACKGROUND"),
+        };
+        thread::Builder::new().name(name).spawn(move || {
+            activity::set_thread_priority(field);
+            body();
+        })?;
         Ok(())
     }
 }
