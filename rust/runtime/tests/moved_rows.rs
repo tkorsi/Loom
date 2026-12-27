@@ -141,3 +141,23 @@ fn a_scrolled_list_stays_in_place_and_keeps_its_heights_when_rows_move() {
     assert!(wrong.is_empty(), "{} differ\n{}", wrong.len(), wrong.join("\n"));
     assert_eq!(steps, 320);
 }
+
+#[test]
+fn a_later_list_change_without_effect_keeps_the_place_after_a_move_in_the_same_step() {
+    let data = bytes(SWIFT.lines().next().unwrap().strip_prefix("page list: ").unwrap());
+    let document = decode(&data, DecodeProfile::Bundled).unwrap();
+    let mut session = Session::open(document, Trust::App).unwrap();
+    let mut page = PageLayout::default();
+    page.layout.scale = 2.0;
+    page.row_keep = Some(4.0);
+    for word in ["set:1.2.3.4.5.6.7.8.9.10.11.12.13.14.15.16", "scroll:10000"] {
+        act(&mut session, &mut page, None, 1, word);
+        page.show(&mut session, &mut Cells, VIEWPORT).unwrap();
+    }
+    let moved = [ListOp::Move { key: Input::Int(6), to: 0, from: None }];
+    let unknown = [ListOp::Remove { key: Input::Int(99), at: None }];
+    let step = [&moved[..], &unknown].map(|ops| Event::ListOps { slot: SlotId(0), field: None, generation: None, ops });
+    session.step(&step).unwrap();
+    page.show(&mut session, &mut Cells, VIEWPORT).unwrap();
+    assert_eq!(page.layout.tree.offset(scroll(&page)).y, 216.0);
+}
