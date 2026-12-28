@@ -9,7 +9,7 @@ use crate::{
 
 const READ: Instruction = Slot(SlotId(0));
 
-fn page(functions: Vec<Vec<Instruction>>) -> Document<'static> {
+pub(super) fn page(functions: Vec<Vec<Instruction>>) -> Document<'static> {
     let range = |start, count| TableRange { start, count };
     let mut instructions = vec![];
     let expressions = functions

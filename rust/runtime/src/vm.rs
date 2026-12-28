@@ -21,6 +21,9 @@ pub(crate) use fast::{ExprPlan, try_eval};
 #[cfg(test)]
 mod limit_tests;
 mod search;
+mod state_filter;
+#[cfg(test)]
+mod state_filter_tests;
 
 pub(crate) struct Budget {
     calls: calls::Calls,
@@ -803,7 +806,7 @@ impl Machine<'_, '_> {
                     }
                     self.budget.consume(slice - left);
                     let probe = crate::probe::call(f);
-                    let value = self.each(
+                    let value = self.filter_or_each(
                         op,
                         f,
                         source,
