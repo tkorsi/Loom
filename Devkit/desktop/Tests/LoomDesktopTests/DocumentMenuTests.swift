@@ -247,16 +247,10 @@ final class DocumentMenuTests: DocumentMenuCase {
     func testTheKeyboardWalksTheMenuAndItsSubmenu() throws {
         try open(page(actions))
         openMenu()
-        try keys("down")
-        XCTAssertEqual(selected(), [0])
-        try keys("down")
-        XCTAssertEqual(selected(), [4])
-        try keys("right")
-        XCTAssertEqual(selected(), [4, 0])
-        try keys("left")
-        XCTAssertEqual(selected(), [4])
-        try keys("up", "up")
-        XCTAssertEqual(selected(), [5])
+        for (key, rows) in [("down", [0]), ("down", [4]), ("right", [4, 0]), ("left", [4]), ("up", [0]), ("up", [5])] as [(String, [Int?])] {
+            try keys(key)
+            XCTAssertEqual(selected(), rows, key)
+        }
         try keys("down", "down", "enter", "down", "enter")
         XCTAssertEqual(delivered(), ["opened", "pick 1440", "closed"])
         openMenu()
@@ -265,6 +259,12 @@ final class DocumentMenuTests: DocumentMenuCase {
         try keys("escape")
         XCTAssertNil(menu)
         XCTAssertEqual(delivered().suffix(2), ["opened", "closed"])
+        size = CGSize(width: 900, height: 200)
+        try open(page(#"["Open in New Window", ["separator": true], "Pin", "Mute", "Mark as Unread", "Preview", ["separator": true], "Archive", ["title": "Add to folder…", "items": ["Work"]], ["separator": true], "Clear History", "Delete Chat"]"#))
+        openMenu()
+        try keys("down", "down", "down", "down", "down", "down", "down", "right")
+        XCTAssertEqual(titles(1), ["Work"])
+        XCTAssertTrue(try box().insetBy(dx: -1, dy: -1).contains(try place(0, "menu.8")))
     }
 
     func testLettersSelectARowAndShortcutsPickOne() throws {

@@ -405,7 +405,7 @@ public final class LoomMenuPresenter {
             }
         }
         apply(step)
-        apply(step, to: step.action == 3 ? active : level, dismissing: false)
+        apply(step, to: step.action == 3 ? active : level, dismissing: false, animated: step.action != 7 || !step.reveals || !level.entries[step.selected].hasSubmenu)
         switch step.action {
         case 0: return false
         case 2: closeAll()
