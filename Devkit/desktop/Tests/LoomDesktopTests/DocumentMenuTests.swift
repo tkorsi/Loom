@@ -27,7 +27,7 @@ class DocumentMenuCase: DocumentsCase {
     var menu: DocumentMenu? { Desktop.window.menu.flatMap { $0.isShown ? $0 : nil } }
     var levels: [LoomMenuPresenter.Level] { menu?.presenter.levels ?? [] }
 
-    func open(_ source: String, rightToLeft: Bool = false) throws {
+    func open(_ source: String, rightToLeft: Bool = false, showingMenu: Bool = false) throws {
         try write("page", "import ui\n" + source)
         var options = ["--prelude", folder.appendingPathComponent("prelude.loom").path]
         if rightToLeft {
@@ -42,6 +42,7 @@ class DocumentMenuCase: DocumentsCase {
             return true
         }
         draw()
+        if showingMenu { openMenu() }
     }
 
     func page(_ items: String) -> String {
@@ -102,8 +103,7 @@ class DocumentMenuCase: DocumentsCase {
 
 final class DocumentMenuTests: DocumentMenuCase {
     func testARightClickOpensTheMenuAndAPickRunsItsHandler() throws {
-        try open(page(actions))
-        openMenu()
+        try open(page(actions), showingMenu: true)
         XCTAssertEqual(titles(), ["Reply", "", "Info", "Pin", "Mute", "Delete"])
         XCTAssertEqual(try box().minX, spot.x + 2, accuracy: 0.5)
         XCTAssertEqual(try box().minY, spot.y, accuracy: 0.5)
@@ -120,8 +120,7 @@ final class DocumentMenuTests: DocumentMenuCase {
     }
 
     func testAClickOutsideOnlyClosesTheMenu() throws {
-        try open(page(actions))
-        openMenu()
+        try open(page(actions), showingMenu: true)
         XCTAssertEqual(delivered(), ["opened"])
         click(try middle(0, 3))
         click(CGPoint(x: 440, y: 380))
@@ -152,8 +151,7 @@ final class DocumentMenuTests: DocumentMenuCase {
         let wasDark = SystemTheme.isDark
         SystemTheme.isDark = false
         defer { SystemTheme.isDark = wasDark }
-        try open(page(actions))
-        openMenu()
+        try open(page(actions), showingMenu: true)
         try keys("down", "down", "right")
         XCTAssertEqual(levels.count, 2)
         for dark in [true, false] {
@@ -178,8 +176,7 @@ final class DocumentMenuTests: DocumentMenuCase {
     }
 
     func testRestingOnARowOpensItsSubmenuAndLeavingClosesIt() throws {
-        try open(page(actions))
-        openMenu()
+        try open(page(actions), showingMenu: true)
         move(to: try middle(0, 4))
         XCTAssertEqual(levels.count, 1)
         rest(0.25)
@@ -245,8 +242,7 @@ final class DocumentMenuTests: DocumentMenuCase {
     }
 
     func testTheKeyboardWalksTheMenuAndItsSubmenu() throws {
-        try open(page(actions))
-        openMenu()
+        try open(page(actions), showingMenu: true)
         for (key, rows) in [("down", [0]), ("down", [4]), ("right", [4, 0]), ("left", [4]), ("up", [0]), ("up", [5])] as [(String, [Int?])] {
             try keys(key)
             XCTAssertEqual(selected(), rows, key)
