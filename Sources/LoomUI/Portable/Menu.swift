@@ -408,7 +408,11 @@ public final class LoomMenuPresenter {
             }
         }
         apply(step)
-        let immediate = step.action == 7 && mountingLevels == 0 && level.entries.indices.contains(step.selected) && level.entries[step.selected].hasSubmenu
+        let immediate = step.action == 7 && step.reveals && mountingLevels == 0
+            && level.entries.indices.contains(step.selected) && level.entries[step.selected].hasSubmenu
+        if immediate, let id = level.content.firstScroll()?.scrollInstance {
+            _ = level.content.runtime.request([.string("scrollFlight"), .int(Int(truncatingIfNeeded: id)), .bool(false)], observing: true)
+        }
         apply(step, to: step.action == 3 ? active : level, dismissing: false, animated: !immediate)
         switch step.action {
         case 0: return false

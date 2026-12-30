@@ -256,16 +256,18 @@ final class DocumentMenuTests: DocumentMenuCase {
         XCTAssertNil(menu)
         XCTAssertEqual(delivered().suffix(2), ["opened", "closed"])
         size = CGSize(width: 900, height: 200)
-        try open(page(#"["Open in New Window", ["separator": true], "Pin", "Mute", "Mark as Unread", "Preview", ["separator": true], "Archive", ["title": "Add to folder…", "items": ["Work"]], ["separator": true], "Clear History", "Delete Chat"]"#))
-        openMenu()
-        try keys("down", "down", "down", "down", "down", "down", "down", "right")
-        XCTAssertEqual(titles(1), ["Work"])
-        XCTAssertTrue(try box().insetBy(dx: -1, dy: -1).contains(try place(0, "menu.8")))
+        let rows = #""Open in New Window", ["separator": true], "Pin", "Mute", "Mark as Unread", "Preview", ["separator": true], "Archive", ["title": "Add to folder…", "items": ["Work"]]"#
+        for tail in [#"["separator": true], "Clear History", "Delete Chat""#, #""Leave Channel""#] {
+            try open(page("[\(rows), \(tail)]"), showingMenu: true)
+            try keys("down", "down", "down", "down", "down", "down", "down", "right")
+            XCTAssertEqual(selected(), [8, 0])
+            XCTAssertEqual(titles(1), ["Work"])
+            XCTAssertTrue(try box().insetBy(dx: -1, dy: -1).contains(try place(0, "menu.8")))
+        }
     }
 
     func testLettersSelectARowAndShortcutsPickOne() throws {
-        try open(page("[\"Copy\", \"Copy Link\", [\"title\": \"Send\", \"id\": \"send\", \"key\": \"⌘S\"], [\"title\": \"Reply\", \"id\": \"reply\", \"key\": \"⌘R\", \"enabled\": false]]"))
-        openMenu()
+        try open(page("[\"Copy\", \"Copy Link\", [\"title\": \"Send\", \"id\": \"send\", \"key\": \"⌘S\"], [\"title\": \"Reply\", \"id\": \"reply\", \"key\": \"⌘R\", \"enabled\": false]]"), showingMenu: true)
         for letter in ["c", "o", "p", "y"] { type(letter) }
         XCTAssertEqual(selected(), [0])
         type(" ")
@@ -386,8 +388,7 @@ final class DocumentMenuTests: DocumentMenuCase {
     func testRowsWithoutAnIDSeparatorsAndEmptyParts() throws {
         try open(page("""
         [["separator": true], ["title": "More", "id": nil, "items": ["Inner"]], ["separator": true], ["separator": true], ["title": "Empty", "omitEmpty": true, "items": []], ["title": "Film", "media": "video"], ["title": "Last", "id": nil, "enabled": nil, "picks": nil], ["title": "Stays", "picks": false], ["separator": true]]
-        """))
-        openMenu()
+        """), showingMenu: true)
         XCTAssertEqual(titles(), ["More", "", "Last", "Stays"])
         click(try middle(0, 3))
         XCTAssertNotNil(menu)
@@ -402,8 +403,7 @@ final class DocumentMenuTests: DocumentMenuCase {
         defer { Screen.isWindowActive = active }
         var isActive = true
         Screen.isWindowActive = { isActive }
-        try open(page("[\"One\"]"))
-        openMenu()
+        try open(page("[\"One\"]"), showingMenu: true)
         XCTAssertNotNil(menu)
         isActive = false
         draw()
@@ -500,8 +500,7 @@ final class DocumentMenuRowsTests: DocumentMenuCase {
         on picked(id) { emit("pick", id) }
         on slid(id, v, final) { rate = v; emit("slide", id, round(v * 100), final); ui.menuUpdate(rows(v)) }
         Rect().fillWidth().fillHeight().onMenu { ui.menu("picked", rows(rate), "", ["slide": "slid"]) }
-        """)
-        openMenu()
+        """, showingMenu: true)
         try keys("down")
         XCTAssertEqual(selected(), [3], "a slider and a text take no selection")
         let track = try place(0, "menu.slider.0"), y = track.midY
@@ -557,8 +556,7 @@ final class DocumentMenuRowsTests: DocumentMenuCase {
         on hovered(id) { emit("hover", id) }
         on picked(id) { }
         Rect().fillWidth().fillHeight().onMenu { ui.menu("picked", [["title": "Note", "id": "note", "hover": true], ["title": "Silent", "id": "silent"]], "hovered") }
-        """)
-        openMenu()
+        """, showingMenu: true)
         move(to: try middle(0, 0))
         rest(0.2)
         move(to: try middle(0, 1))
@@ -618,8 +616,7 @@ final class DocumentMenuRowsTests: DocumentMenuCase {
         on picked(id) { emit("pick", id) }
         on loadMore(target) { emit("more", target ?? "root"); if rows == 40 { rows = 60; ui.menuUpdate(list(60)) } }
         Rect().fillWidth().fillHeight().onMenu { ui.menu("picked", list(rows), "", ["more": "loadMore"]) }
-        """)
-        openMenu()
+        """, showingMenu: true)
         let inside = CGPoint(x: try box().midX, y: try box().midY)
         scroll(Float(inside.x), Float(inside.y), 0, -40, true)
         draw()
@@ -633,16 +630,14 @@ final class DocumentMenuRowsTests: DocumentMenuCase {
 
     func testTitlesDetailsBadgesAndSpans() throws {
         let long = "This is a deliberately long menu item title that exceeds thirty characters"
-        try open(page("[[\"title\": \"\(long)\", \"id\": \"a\"]]"))
-        openMenu()
+        try open(page("[[\"title\": \"\(long)\", \"id\": \"a\"]]"), showingMenu: true)
         let short = try box().width
         XCTAssertEqual(texts(), [String(long.prefix(27)) + "..."])
         try open(page("""
         [["title": "\(long)", "id": "full", "full": true], ["title": "Broken", "slider": ["min": 2, "max": 1]], ["title": "Account", "id": "sub", "subtitle": "Secondary info"],
          ["title": "Loading", "accessory": ["spinner": true, "width": 16, "height": 16]], ["title": "Unread", "accessory": ["text": "3"]], ["title": "\(long) \(long)", "wrap": 200],
          ["id": "rich", "spans": [["text": "Bold", "weight": "bold", "color": "accent"], ["text": " item"]]]]
-        """))
-        openMenu()
+        """), showingMenu: true)
         XCTAssertEqual(titles(), [long, "Account", "Loading", "Unread", long + " " + long, "Bold item"])
         XCTAssertGreaterThan(try box().width, short)
         XCTAssertLessThanOrEqual(try box().maxX, size.width)
